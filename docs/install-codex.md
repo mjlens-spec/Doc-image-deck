@@ -15,7 +15,7 @@
 | Codex CLI，用 ChatGPT 账号登录 | 运行 skill；没有 ego lite 时整页生图 | `codex login status` 显示 `Logged in using ChatGPT` |
 | ego lite，在其中登录 ChatGPT（可选，装了就默认用） | 驱动 ChatGPT 网页版整页生图 | `ego-browser` 在 PATH 或 `~/.local/bin/` 中 |
 | Microsoft PowerPoint | 导出 PDF、比对、可编辑版排版标定 | 能打开 PowerPoint |
-| Python 3.10 及以上 | 运行全部脚本 | macOS `python3 --version`；Windows `py -3 --version` |
+| Python 3.10–3.13 | 运行全部脚本。本机默认的 Python 更新时，安装脚本另找已装的 3.10–3.13 建运行环境，推荐 3.12 | macOS `python3 --version`；Windows `py -3 --version` |
 | git | 下载 skill | `git --version` |
 | macOS：Xcode 命令行工具 | 编译文字识别工具 | `xcode-select -p` 有输出 |
 
@@ -93,7 +93,7 @@ Windows 上运行环境在 `%LOCALAPPDATA%\doc-image-deck`。
 
 ## 给 agent 的安装步骤
 
-1. **确认平台和前提。** 运行 `python3 --version`（Windows：`py -3 --version`）、`git --version`、`codex login status`。预期：Python 3.10 及以上；git 有版本号；Codex 显示 `Logged in using ChatGPT`。显示用 API Key 登录时，告诉用户生图会改走 API 计费，请用户改用 `codex login` 登录 ChatGPT 账号，然后停下等待。没有 PowerPoint 时请用户自己安装。
+1. **确认平台和前提。** 运行 `python3 --version`（Windows：`py -3 --version`）、`git --version`、`codex login status`。预期：Python 3.10 及以上，本机另有 3.10–3.13 中的一个版本时也可以；git 有版本号；Codex 显示 `Logged in using ChatGPT`。显示用 API Key 登录时，告诉用户生图会改走 API 计费，请用户改用 `codex login` 登录 ChatGPT 账号，然后停下等待。没有 PowerPoint 时请用户自己安装。
 2. **确认权限。** 安装要联网下载约 1.3 GB，并写入 `~/.agents`、`~/.codex/skills`、`~/.claude/skills` 和运行环境目录。当前沙盒不允许时，请用户批准，或以 `codex -s danger-full-access` 重新启动后再装。
 3. **下载。** `~/Doc-image-deck` 不存在时运行 `git clone https://github.com/mjlens-spec/Doc-image-deck.git ~/Doc-image-deck`；已存在时运行 `git -C ~/Doc-image-deck pull`。
 4. **安装。** 运行 `python3 ~/Doc-image-deck/scripts/install.py`（Windows：`py -3 $HOME\Doc-image-deck\scripts\install.py`）。首次 10–20 分钟，超时上限设为 30 分钟。预期输出里有两行「已链接：…」，最后是 setup 的检查结果。

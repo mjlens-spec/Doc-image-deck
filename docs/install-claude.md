@@ -12,7 +12,7 @@
 | 需要 | 用途 | 检查 |
 |---|---|---|
 | Microsoft PowerPoint | 导出 PDF、比对、可编辑版排版标定 | 能打开 PowerPoint |
-| Python 3.10 及以上 | 运行全部脚本 | macOS `python3 --version`；Windows `py -3 --version` |
+| Python 3.10–3.13 | 运行全部脚本。本机默认的 Python 更新时，安装脚本另找已装的 3.10–3.13 建运行环境，推荐 3.12 | macOS `python3 --version`；Windows `py -3 --version` |
 | git | 下载 skill | `git --version` |
 | 生图通道，二选一 | 整页生图，用 ChatGPT 套餐额度，不走 API | 见下面两行 |
 | ego lite，在其中登录 ChatGPT（装了就默认用） | 驱动 ChatGPT 网页版生图，用网页版当前的生图模型 | `ego-browser` 在 PATH 或 `~/.local/bin/` 中 |
@@ -96,7 +96,7 @@ Windows 上运行环境在 `%LOCALAPPDATA%\doc-image-deck`。
 
 ## 给 agent 的安装步骤
 
-1. **确认平台和前提。** 运行 `python3 --version`（Windows：`py -3 --version`）、`git --version`、`codex login status`，并查找 `ego-browser`（macOS `command -v ego-browser || ls ~/.local/bin/ego-browser`）。预期：Python 3.10 及以上；git 有版本号；至少有一条生图通道，即找得到 `ego-browser`，或 Codex 显示 `Logged in using ChatGPT`。两条都没有时，把「前提」一节的安装命令告诉用户，请用户自己完成 `codex login`，然后停下等待。没有 PowerPoint 时同样请用户自己安装。
+1. **确认平台和前提。** 运行 `python3 --version`（Windows：`py -3 --version`）、`git --version`、`codex login status`，并查找 `ego-browser`（macOS `command -v ego-browser || ls ~/.local/bin/ego-browser`）。预期：Python 3.10 及以上，本机另有 3.10–3.13 中的一个版本时也可以；git 有版本号；至少有一条生图通道，即找得到 `ego-browser`，或 Codex 显示 `Logged in using ChatGPT`。两条都没有时，把「前提」一节的安装命令告诉用户，请用户自己完成 `codex login`，然后停下等待。没有 PowerPoint 时同样请用户自己安装。
 2. **下载。** `~/Doc-image-deck` 不存在时运行 `git clone https://github.com/mjlens-spec/Doc-image-deck.git ~/Doc-image-deck`；已存在时运行 `git -C ~/Doc-image-deck pull`。
 3. **安装。** 运行 `python3 ~/Doc-image-deck/scripts/install.py`（Windows：`py -3 $HOME\Doc-image-deck\scripts\install.py`）。首次 10–20 分钟，放到后台运行，超时上限设为 30 分钟。预期输出里有两行「已链接：…」，最后是 setup 的检查结果。
 4. **验证。** 运行 `~/.claude/skills/doc-image-deck/scripts/deck check`（Windows 见「验证」一节）。预期最后一行是「环境就绪。」。仍有 ✗ 时运行 `deck setup` 一次；还不通过，就把 ✗ 行原样告诉用户。

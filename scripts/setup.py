@@ -5,7 +5,8 @@
     deck check                 report only, change nothing (same as setup.py --check)
     deck setup --no-fonts      do not download fonts
     deck setup --no-calib      skip the PowerPoint calibration
-Runs with any Python 3.10+ (standard library only); the Python packages go into <runtime>/venv.
+Runs with any Python 3.10+ (standard library only); the Python packages go into <runtime>/venv, which is built with
+Python 3.10–3.13 (another installed version is looked up when this one is newer).
 Runtime: $DOC_IMAGE_DECK_HOME, default ~/.local/share/doc-image-deck (macOS) or %LOCALAPPDATA%\\doc-image-deck (Windows).
 Set DOC_IMAGE_DECK_TORCH_INDEX=https://download.pytorch.org/whl/cu124 on Windows to install a CUDA build of torch.
 """
@@ -33,6 +34,9 @@ BASE_PKGS = ['numpy', 'scipy', 'opencv-python-headless', 'pillow', 'python-pptx'
              'onnxruntime', 'pyclipper', 'shapely', 'six', 'pyyaml', 'tqdm', 'omegaconf', 'requests', 'colorlog']
 NODEPS_PKGS = ['simple-lama-inpainting', 'rapidocr>=3.9,<4']
 WIN_PKGS = ['pywin32', 'pillow-heif']
+# Python versions the runtime packages (torch, onnxruntime) are known to install on, in order of preference.
+# They lag behind new Python releases: CI broke when the Windows runner's `py -3` became 3.15.
+VENV_PYTHONS = [(3, 12), (3, 13), (3, 11), (3, 10)]
 IMPORTS = 'import numpy, scipy, cv2, PIL, pptx, lxml, torch, fontTools, pypdfium2, simple_lama_inpainting, rapidocr'
 LAMA_URL = 'https://github.com/enesmsahin/simple-lama-inpainting/releases/download/v0.1.0/big-lama.pt'
 LAMA = os.path.join(os.path.expanduser('~'), '.cache', 'torch', 'hub', 'checkpoints', 'big-lama.pt')
@@ -78,6 +82,39 @@ def step_platform():
     ok('Python：%s（%d.%d）' % ((sys.executable,) + sys.version_info[:2]))
 
 
+def py_version(cmd):
+    """(major, minor), executable of a Python command, or None."""
+    try:
+        r = subprocess.run(cmd + ['-c', 'import sys; print(*sys.version_info[:2], sys.executable)'],
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    f = r.stdout.split(None, 2) if r.returncode == 0 else []
+    return ((int(f[0]), int(f[1])), f[2].strip()) if len(f) == 3 and f[0].isdigit() and f[1].isdigit() else None
+
+
+def venv_base_python():
+    """The Python to build <runtime>/venv with: this one if its version is in VENV_PYTHONS, otherwise the most
+    preferred supported version installed on the machine; None when there is none."""
+    if sys.version_info[:2] in VENV_PYTHONS:
+        return sys.executable
+    cands = []
+    for v in VENV_PYTHONS:
+        if H.IS_WIN:
+            cands.append(['py', '-%d.%d' % v])
+        else:
+            name = 'python%d.%d' % v
+            cands += [[p] for p in (shutil.which(name), '/opt/homebrew/bin/' + name, '/usr/local/bin/' + name)
+                      if p and os.path.exists(p)]
+    cands += [[p] for p in (shutil.which('python3'), shutil.which('python')) if p]
+    found = {}
+    for c in cands:
+        r = py_version(c)
+        if r and r[0] in VENV_PYTHONS:
+            found.setdefault(r[0], r[1])
+    return next((found[v] for v in VENV_PYTHONS if v in found), None)
+
+
 def step_venv():
     py = H.VENV_PY
     if os.path.exists(py) and run([py, '-c', IMPORTS + (', win32com' if H.IS_WIN else '')], capture_output=True).returncode == 0:
@@ -86,15 +123,31 @@ def step_venv():
         bad('Python 环境未就绪：%s' % os.path.join(H.RUNTIME, 'venv')); return
     print('安装 Python 环境到 %s（含 torch，约 1 GB）…' % os.path.join(H.RUNTIME, 'venv'), flush=True)
     os.makedirs(H.RUNTIME, exist_ok=True)
+    venv, supported = os.path.join(H.RUNTIME, 'venv'), '%d.%d–%d.%d' % (min(VENV_PYTHONS) + max(VENV_PYTHONS))
+    base = venv_base_python()
+    base_ok = base is not None
+    if not base_ok:
+        base = sys.executable
+        warn('没找到 Python %s，用当前的 Python %d.%d 建运行环境，依赖可能装不上' % ((supported,) + sys.version_info[:2]))
+    elif base != sys.executable:
+        ok('运行环境改用 %s 建立：当前的 Python %d.%d 不在 %s 之内，依赖可能没有安装包' % ((base,) + sys.version_info[:2] + (supported,)))
+    if os.path.exists(py) and base_ok:
+        cur = py_version([py])
+        if cur is None or cur[0] not in VENV_PYTHONS:
+            warn('现有运行环境的 Python 不在 %s 之内或已损坏，重建' % supported)
+            shutil.rmtree(venv)
     if not os.path.exists(py):
-        run([sys.executable, '-m', 'venv', os.path.join(H.RUNTIME, 'venv')], check=True)
+        run([base, '-m', 'venv', venv], check=True)
     pip = [py, '-m', 'pip', 'install', '-q']
     steps = [pip[:-1] + ['--upgrade', 'pip', '-q']]
     torch = pip + ['torch'] + (['--index-url', os.environ['DOC_IMAGE_DECK_TORCH_INDEX']] if os.environ.get('DOC_IMAGE_DECK_TORCH_INDEX') else [])
     steps += [torch, pip + BASE_PKGS + (WIN_PKGS if H.IS_WIN else []), pip + ['--no-deps'] + NODEPS_PKGS]
     for st in steps:
         if run(st).returncode != 0:
-            bad('Python 依赖安装失败：%s' % ' '.join(st[4:])); return
+            cur = py_version([py])
+            hint = '' if cur and cur[0] in VENV_PYTHONS else '。运行环境是 Python %s，依赖可能还没有这个版本的安装包：装 Python 3.12（%s）后重跑 deck setup' % (
+                '%d.%d' % cur[0] if cur else '未知', 'winget install -e --id Python.Python.3.12' if H.IS_WIN else 'brew install python@3.12')
+            bad('Python 依赖安装失败：%s%s' % (' '.join(st[4:]), hint)); return
     ok('Python 环境已安装')
 
 

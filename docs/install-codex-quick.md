@@ -8,7 +8,7 @@
 |---|---|
 | 系统 | macOS（Apple 芯片或 Intel）；Windows 10 22H2 / Windows 11 |
 | 必须由人完成 | 安装 Microsoft PowerPoint；Codex 用 ChatGPT 账号登录（`codex login`），生图用 ChatGPT 套餐额度。可选：安装 ego lite 并在其中登录 ChatGPT，生图默认改走 ChatGPT 网页版，有账号受限的风险，见 README「关于生图模型」 |
-| 由 Codex 安装 | Python 3.10+、git、Xcode 命令行工具（macOS）；安装脚本再装 Python 依赖（约 1 GB）、去字模型、思源字体、humanizer-zh，并做一次 PowerPoint 排版标定 |
+| 由 Codex 安装 | Python 3.10–3.13、git、Xcode 命令行工具（macOS）；安装脚本再装 Python 依赖（约 1 GB）、去字模型、思源字体、humanizer-zh，并做一次 PowerPoint 排版标定 |
 | 网络与磁盘 | 能访问 GitHub 和 PyPI（大陆网络可能要代理）；约 1.5 GB |
 | 权限 | 要联网并写入用户目录：用 `codex --search -s danger-full-access` 启动，或在提示时逐条批准 |
 
@@ -18,8 +18,8 @@
 
 1. **确认登录**：运行 `codex login status`，输出要含 `ChatGPT`。显示 API Key 登录或未登录时，请用户运行 `codex login` 用 ChatGPT 账号登录，然后停下。
 2. **补齐基础工具**
-   - macOS：`xcode-select -p` 没有输出时运行 `xcode-select --install`，请用户在弹窗里点「安装」，装完再继续（git 和 swiftc 随之装上）。`python3 --version` 低于 3.10 时：有 Homebrew 就运行 `brew install python`，之后用 `$(brew --prefix)/bin/python3` 代替 `python3`；没有 Homebrew 时请用户从 https://www.python.org/downloads/ 安装 3.12。
-   - Windows（PowerShell）：`py -3 --version` 失败或低于 3.10 时运行 `winget install -e --id Python.Python.3.12`；`git --version` 失败时运行 `winget install -e --id Git.Git`。装完新开一个 PowerShell 窗口再继续。
+   - macOS：`xcode-select -p` 没有输出时运行 `xcode-select --install`，请用户在弹窗里点「安装」，装完再继续（git 和 swiftc 随之装上）。`python3 --version` 低于 3.10，或高于 3.13 且 `python3.12 --version` 失败时：有 Homebrew 就运行 `brew install python`，之后用 `$(brew --prefix)/bin/python3` 代替 `python3`；没有 Homebrew 时请用户从 https://www.python.org/downloads/ 安装 3.12。
+   - Windows（PowerShell）：`py -3 --version` 失败、低于 3.10，或高于 3.13 且 `py -3.12 --version` 失败时运行 `winget install -e --id Python.Python.3.12`；`git --version` 失败时运行 `winget install -e --id Git.Git`。装完新开一个 PowerShell 窗口再继续。
 3. **下载**：`~/Doc-image-deck` 不存在时运行 `git clone https://github.com/mjlens-spec/Doc-image-deck.git ~/Doc-image-deck`；已存在时运行 `git -C ~/Doc-image-deck pull`。Windows 把路径写成 `$HOME\Doc-image-deck`。
 4. **安装**：macOS 运行 `python3 ~/Doc-image-deck/scripts/install.py`；Windows 运行 `py -3 $HOME\Doc-image-deck\scripts\install.py`。超时设为 30 分钟。
    - 中途会打开 PowerPoint 约 1 分钟做排版标定；macOS 弹出「允许控制 Microsoft PowerPoint」时请用户点允许。

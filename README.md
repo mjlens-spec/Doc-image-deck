@@ -44,7 +44,7 @@
 
 只想让 Codex 自动装好：把 [docs/install-codex-quick.md](docs/install-codex-quick.md) 发给 Codex，说「按这份文档安装」。
 
-一次安装同时给 Claude Code 和 Codex 用。在 ChatGPT 里使用指的是 Codex（CLI、桌面应用或 IDE 插件，用 ChatGPT 账号登录）；ChatGPT 网页版和桌面版的对话窗口不能运行本地脚本，不能运行本 skill。skill 复制到 `~/.agents/skills/doc-image-deck/`，两个客户端各有一个链接指向它。两边都需要 Microsoft PowerPoint、Python 3.10+、git，以及一条生图通道：ego lite（在其中登录 ChatGPT，默认），或用 ChatGPT 账号登录的 Codex CLI（生图走 Codex 内置 `image_gen`，在 Claude Code 里使用也一样）。
+一次安装同时给 Claude Code 和 Codex 用。在 ChatGPT 里使用指的是 Codex（CLI、桌面应用或 IDE 插件，用 ChatGPT 账号登录）；ChatGPT 网页版和桌面版的对话窗口不能运行本地脚本，不能运行本 skill。skill 复制到 `~/.agents/skills/doc-image-deck/`，两个客户端各有一个链接指向它。两边都需要 Microsoft PowerPoint、Python 3.10–3.13、git，以及一条生图通道：ego lite（在其中登录 ChatGPT，默认），或用 ChatGPT 账号登录的 Codex CLI（生图走 Codex 内置 `image_gen`，在 Claude Code 里使用也一样）。
 
 ### Claude Code（终端、IDE 插件、Claude 桌面应用的 Code 标签页）
 

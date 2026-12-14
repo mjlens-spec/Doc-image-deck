@@ -9,6 +9,7 @@
 - `deck gen` 在 `gen_log.json` 记录网页版的型号、对话 ID、调度模型和警告。`deck check` 把 ego lite 列为默认生图通道，装了 ego lite 时 Codex CLI 缺失或未登录只作提醒
 - 测试：一份 48 页方案中的 2 页，网页版每页 38–57 秒，这两页 2026-09 用 Codex 生成时为 127–140 秒；模型选择器从 GPT-6 自动切回 GPT-6.2；单元测试 66 项
 - 风险：OpenAI 使用条款禁止用程序自动抓取 ChatGPT 网页的输出，使用网页后端有账号受限的风险，见 README「关于生图模型」。设 `IMAGEGEN_BACKEND=codex` 可固定走 Codex
+- 安装：`deck setup` 只用 Python 3.10–3.13 建运行环境。本机默认的 Python 更新时（Windows 的 `py -3` 已可能是 3.15），另找已装的 3.10–3.13，现有运行环境的版本不在这个范围时重建；此前会用 3.15 建环境，onnxruntime 等依赖装不上
 - 升级：运行环境没有变化；要用网页后端，另装 ego lite 并在其中登录 ChatGPT
 
 ## 2.0.2 - 2026-09-27
