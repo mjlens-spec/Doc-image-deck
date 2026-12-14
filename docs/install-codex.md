@@ -6,13 +6,14 @@
 
 - 客户端：Codex CLI（终端），用 ChatGPT 账号登录。「在 ChatGPT 里用」指的就是 Codex；ChatGPT 网页版和桌面版的对话窗口不能运行本地脚本，装不了本 skill。Codex 从 `~/.codex/skills/` 读取 skill；Codex IDE 插件和 Codex 桌面应用只要使用同一个 `~/.codex` 目录，同样适用。
 - 系统：macOS（Apple 芯片或 Intel）、Windows 10 22H2 / Windows 11。
-- 生图走 Codex 内置的 `image_gen`，用 ChatGPT 套餐额度，不需要 `OPENAI_API_KEY`。脚本会先确认 Codex 用 ChatGPT 账号登录，否则停止，避免产生 API 费用。
+- 生图用 ChatGPT 套餐额度，不需要 `OPENAI_API_KEY`。本机装了 ego lite 并在其中登录 ChatGPT 时，默认驱动 ChatGPT 网页版生图，用网页版当前的生图模型；否则走 Codex 内置的 `image_gen`，脚本会先确认 Codex 用 ChatGPT 账号登录，否则停止，避免产生 API 费用。网页后端有账号受限的风险，见 README「关于生图模型」；设环境变量 `IMAGEGEN_BACKEND=codex` 可固定走 Codex
 
 ## 前提
 
 | 需要 | 用途 | 检查 |
 |---|---|---|
-| Codex CLI，用 ChatGPT 账号登录 | 运行 skill、整页生图 | `codex login status` 显示 `Logged in using ChatGPT` |
+| Codex CLI，用 ChatGPT 账号登录 | 运行 skill；没有 ego lite 时整页生图 | `codex login status` 显示 `Logged in using ChatGPT` |
+| ego lite，在其中登录 ChatGPT（可选，装了就默认用） | 驱动 ChatGPT 网页版整页生图 | `ego-browser` 在 PATH 或 `~/.local/bin/` 中 |
 | Microsoft PowerPoint | 导出 PDF、比对、可编辑版排版标定 | 能打开 PowerPoint |
 | Python 3.10 及以上 | 运行全部脚本 | macOS `python3 --version`；Windows `py -3 --version` |
 | git | 下载 skill | `git --version` |
@@ -63,8 +64,8 @@ codex --search
 ```
 
 - `--search` 打开联网检索（`web_search`）。设计方向之前的品牌 VI 与 Logo 调研需要它；不开时只能用客户提供的材料。
-- 权限：`deck gen` 会再启动一个 `codex exec`，需要联网；`deck compose`、`deck editable`、`deck pdf` 要驱动 PowerPoint（macOS 走 AppleScript，Windows 走 COM）。默认沙盒不允许这两类操作，运行时按提示批准。不想逐条批准，可以用 `codex --search -s danger-full-access` 启动；这个模式下 Codex 执行命令不受沙盒限制，由你决定是否使用。
-- 推理强度：在 `~/.codex/config.toml` 里设 `model_reasoning_effort = "high"`。批量生图的子调用由脚本固定为低推理强度，不受影响。
+- 权限：`deck gen` 会调用 `ego-browser`，或再启动一个 `codex exec`，需要联网；`deck compose`、`deck editable`、`deck pdf` 要驱动 PowerPoint（macOS 走 AppleScript，Windows 走 COM）。默认沙盒不允许这两类操作，运行时按提示批准。不想逐条批准，可以用 `codex --search -s danger-full-access` 启动；这个模式下 Codex 执行命令不受沙盒限制，由你决定是否使用。
+- 推理强度：在 `~/.codex/config.toml` 里设 `model_reasoning_effort = "high"`。走 Codex 生图时，批量生图的子调用由脚本固定为低推理强度，不受影响。
 
 ## 开始使用
 

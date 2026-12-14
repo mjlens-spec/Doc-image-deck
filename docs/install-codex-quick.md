@@ -7,7 +7,7 @@
 | 项目 | 要求 |
 |---|---|
 | 系统 | macOS（Apple 芯片或 Intel）；Windows 10 22H2 / Windows 11 |
-| 必须由人完成 | 安装 Microsoft PowerPoint；Codex 用 ChatGPT 账号登录（`codex login`），生图用 ChatGPT 套餐额度 |
+| 必须由人完成 | 安装 Microsoft PowerPoint；Codex 用 ChatGPT 账号登录（`codex login`），生图用 ChatGPT 套餐额度。可选：安装 ego lite 并在其中登录 ChatGPT，生图默认改走 ChatGPT 网页版，有账号受限的风险，见 README「关于生图模型」 |
 | 由 Codex 安装 | Python 3.10+、git、Xcode 命令行工具（macOS）；安装脚本再装 Python 依赖（约 1 GB）、去字模型、思源字体、humanizer-zh，并做一次 PowerPoint 排版标定 |
 | 网络与磁盘 | 能访问 GitHub 和 PyPI（大陆网络可能要代理）；约 1.5 GB |
 | 权限 | 要联网并写入用户目录：用 `codex --search -s danger-full-access` 启动，或在提示时逐条批准 |

@@ -1,6 +1,6 @@
 ---
 name: doc-image-deck
-description: 文图方案（Doc-image-deck）：从文档做出一套「整页生图」风格的演示稿，并最终交付可编辑 PowerPoint 的完整流程。文档 → 故事线与大纲文案 → 用 humanizer-zh 去 AI 味 → 结构化白板稿 PPTX（含标点整理）→ 用户确认白板稿 → 查找本地视觉参考并询问用户 → 品牌 VI 与 Logo 快速调研、阅读客户视觉材料 → 3 个完全不同的设计方向样张供用户选择 → 用 ChatGPT / Codex 内置生图逐页生成整页图片 → 加 Logo 与页码合成图文版 PPTX 和 PDF → 高保真还原为文字与排版都可编辑的 PPTX 和 PDF → 清理中间文件。用户说「文图方案」「Doc-image-deck」「把这份文档做成生图 PPT」「用 GPT 生图出一套提案」「先出白板稿再生图」「出三个设计方向」「图文版 PPT」「把图片版 / 生图版 PPT 转回可编辑」「整页图片的 PPT 还原成可编辑」时使用；已有白板稿、已有生图页面、已有整页图片 PPTX 或 PDF 时，从对应阶段进入。macOS 与 Windows 10 22H2 / 11 均可运行。只要求普通可编辑 PPT、不走生图路线时不使用。
+description: 文图方案（Doc-image-deck）：从文档做出一套「整页生图」风格的演示稿，并最终交付可编辑 PowerPoint 的完整流程。文档 → 故事线与大纲文案 → 用 humanizer-zh 去 AI 味 → 结构化白板稿 PPTX（含标点整理）→ 用户确认白板稿 → 查找本地视觉参考并询问用户 → 品牌 VI 与 Logo 快速调研、阅读客户视觉材料 → 3 个完全不同的设计方向样张供用户选择 → 用 ChatGPT 生图（默认 ego lite 驱动的 ChatGPT 网页版，后备 Codex 内置生图）逐页生成整页图片 → 加 Logo 与页码合成图文版 PPTX 和 PDF → 高保真还原为文字与排版都可编辑的 PPTX 和 PDF → 清理中间文件。用户说「文图方案」「Doc-image-deck」「把这份文档做成生图 PPT」「用 GPT 生图出一套提案」「先出白板稿再生图」「出三个设计方向」「图文版 PPT」「把图片版 / 生图版 PPT 转回可编辑」「整页图片的 PPT 还原成可编辑」时使用；已有白板稿、已有生图页面、已有整页图片 PPTX 或 PDF 时，从对应阶段进入。macOS 与 Windows 10 22H2 / 11 均可运行。只要求普通可编辑 PPT、不走生图路线时不使用。
 ---
 
 # 文图方案（Doc-image-deck）
@@ -19,7 +19,7 @@ description: 文图方案（Doc-image-deck）：从文档做出一套「整页�
 
 ## 开始前
 
-1. 运行 `$S/deck check`。有 ✗ 项时运行 `$S/deck setup` 补齐（首次约 10–20 分钟，下载 Python 依赖约 1 GB、LaMa 权重 196 MB、缺失的思源字体，没有 humanizer-zh 时一并安装），细节见 `references/06_环境与安装.md`。依赖 macOS 或 Windows 10 22H2 / 11、Microsoft PowerPoint、Codex CLI（用 ChatGPT 账号登录）。
+1. 运行 `$S/deck check`。有 ✗ 项时运行 `$S/deck setup` 补齐（首次约 10–20 分钟，下载 Python 依赖约 1 GB、LaMa 权重 196 MB、缺失的思源字体，没有 humanizer-zh 时一并安装），细节见 `references/06_环境与安装.md`。依赖 macOS 或 Windows 10 22H2 / 11、Microsoft PowerPoint，以及一条生图通道：ego lite（`ego-browser`，在其中登录 ChatGPT），或用 ChatGPT 账号登录的 Codex CLI。
 2. 建项目目录，放在用户的交付目录下，命名遵循宿主的文件命名规则（例：`<项目名>_AC_0925A/`）。在里面写 `project.json`：
 
 ```json
@@ -59,7 +59,7 @@ description: 文图方案（Doc-image-deck）：从文档做出一套「整页�
 
 ## 阶段 2 · 设计方向与全量生图
 
-生图走 Codex 内置 `image_gen`（ChatGPT 套餐额度，不走 API），每页一次调用，约 1–2.5 分钟，输出 1672 × 941；4 路并发稳定，4 页约 80 秒。方向写法、提示词结构、已知问题见 `references/02_设计方向与生图.md`。
+生图默认在 ego lite 里用 ChatGPT 网页版：本机有 `ego-browser` 时 `imagegen.py` 走网页版，没有时用 Codex 内置 `image_gen`；设环境变量 `IMAGEGEN_BACKEND=codex` 可固定走 Codex。两条通道都用 ChatGPT 套餐额度，不走 API，每页一次调用，输出 1672 × 941。网页版每页 30–60 秒（2026-12-14 实测），提交前自动选中模型选择器里版本号最高的模型，`gen_log.json` 记录型号、对话 ID 和调度模型；ChatGPT 未登录时 `deck gen` 停下（退出码 3），请用户在 ego lite 窗口里登录后重跑。Codex 每页约 1–2.5 分钟，4 路并发稳定。方向写法、提示词结构、已知问题见 `references/02_设计方向与生图.md`。
 
 1. **品牌 VI 与 Logo 调研（定方向前必须）**：设计方向要建立在客户品牌上，先花 10–15 分钟做快速调研，方法见 `references/02_设计方向与生图.md`「品牌调研与 Logo」。
    - `$S/deck brand <项目> init`：生成 `01_设计方向/品牌调研.md` 模板，列出 `品牌材料/` 和 `brand_materials` 里的文件。
@@ -137,13 +137,13 @@ $S/deck editable <项目>/04_可编辑 03_合成/<name>_图文版_<suffix>.pptx 
 
 ## 在 Codex（ChatGPT）中运行
 
-整套流程在 Codex 中同样可用，命令完全一致：`deck gen` 本身就是调用 Codex 的内置生图。区别有五处：
+整套流程在 Codex 中同样可用，命令完全一致：`deck gen` 默认驱动 ego lite 里的 ChatGPT 网页版，本机没有 `ego-browser` 时再起一个 `codex exec` 调用 Codex 的内置生图。区别有五处：
 
 - 两个确认点同样要停：给出内容和问题后结束本轮，等用户回复再继续。
-- 权限：`deck gen` 会再起一个 `codex exec`（需要联网）；`deck compose`、`deck editable`、`deck pdf` 和导出 PPTX 参考的 `deck refs --export` 会通过 AppleScript 驱动 PowerPoint。Codex 默认沙盒不允许这两类操作，运行这几条命令时按提示批准提权，或以完全访问模式启动会话；`deck humanize`、`deck whiteboard`、`deck refs`（查找）、`deck approve`、`deck directions`、`deck prompts`、`deck check` 在默认沙盒里就能运行。
+- 权限：`deck gen` 会驱动 `ego-browser` 或再起一个 `codex exec`（都需要联网）；`deck compose`、`deck editable`、`deck pdf` 和导出 PPTX 参考的 `deck refs --export` 会通过 AppleScript 驱动 PowerPoint。Codex 默认沙盒不允许这两类操作，运行这几条命令时按提示批准提权，或以完全访问模式启动会话；`deck humanize`、`deck whiteboard`、`deck refs`（查找）、`deck approve`、`deck directions`、`deck prompts`、`deck check` 在默认沙盒里就能运行。
 - 品牌调研要联网：以 `codex --search` 启动会话才有 `web_search`；没有联网时只用客户材料，在 `品牌调研.md` 的资料来源里写明。
-- 单页返修可以直接调用内置 `image_gen` 工具生成，再把图片复制到 `02_生图/raw/pNN_vK.png` 并更新 `selected.json`。
-- 整个会话使用 Codex 配置中最强的模型和高推理强度（如 `model_reasoning_effort = "high"`）；批量生图的子调用固定用低推理强度，因为提示词原样传给生图工具，不需要模型改写。
+- 单页返修用 `deck gen … --pages pNN`。本机没有 `ego-browser` 时，也可以直接调用内置 `image_gen` 工具生成，再把图片复制到 `02_生图/raw/pNN_vK.png` 并更新 `selected.json`。
+- 整个会话使用 Codex 配置中最强的模型和高推理强度（如 `model_reasoning_effort = "high"`）；走 Codex 后端时，批量生图的子调用固定用低推理强度，因为提示词原样传给生图工具，不需要模型改写。
 
 ## 容易出错的地方
 

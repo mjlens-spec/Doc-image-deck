@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0 - 2026-12-14
+
+生图增加 ChatGPT 网页版后端，用上网页版当前的生图模型。
+
+- 新增 `scripts/chatgpt_web.py`：由 ego lite（`ego-browser`）驱动 chatgpt.com/images。`imagegen.py` 新增 `--backend auto|web|codex`（环境变量 `IMAGEGEN_BACKEND`）和 `--close`，本机有 `ego-browser` 时默认走网页版，否则走 Codex
+- 网页后端提交前选中模型选择器里版本号最高的模型，界面操作用文件锁串行、生成并行，原图从页面接口下载。ChatGPT 未登录时把浏览器交给使用者登录并以退出码 3 结束，`deck gen` 停止其余页面；回复提到额度用尽时同样停止
+- `deck gen` 在 `gen_log.json` 记录网页版的型号、对话 ID、调度模型和警告。`deck check` 把 ego lite 列为默认生图通道，装了 ego lite 时 Codex CLI 缺失或未登录只作提醒
+- 测试：一份 48 页方案中的 2 页，网页版每页 38–57 秒，这两页 2026-09 用 Codex 生成时为 127–140 秒；模型选择器从 GPT-6 自动切回 GPT-6.2；单元测试 66 项
+- 风险：OpenAI 使用条款禁止用程序自动抓取 ChatGPT 网页的输出，使用网页后端有账号受限的风险，见 README「关于生图模型」。设 `IMAGEGEN_BACKEND=codex` 可固定走 Codex
+- 升级：运行环境没有变化；要用网页后端，另装 ego lite 并在其中登录 ChatGPT
+
 ## 2.0.2 - 2026-09-27
 
 页数多时画面雷同、字体难以还原两个问题，以及一份交给 Codex 自动安装的精简说明。

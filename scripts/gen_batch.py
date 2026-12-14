@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Stage 2 · Generate slide images in parallel through the Codex built-in image_gen (ChatGPT plan, no API key).
+"""Stage 2 · Generate slide images in parallel with the ChatGPT plan (no API key) through scripts/imagegen.py:
+ChatGPT web (chatgpt.com/images in ego lite) when ego-browser is installed, otherwise the Codex built-in image_gen.
 
 Usage: gen_batch.py <prompts_dir> --out <raw_dir> [--pages p01,p02] [--ref-light img] [--ref-dark img]
                     [--skeleton-refs] [--parallel 4] [--retries 1] [--timeout 900]
 
-Each page is one `codex exec` call (scripts/imagegen.py); about 2 minutes per image, 4 in parallel is stable.
+Each page is one imagegen.py call. Web backend: the page is typed and sent one job at a time (a file lock), the
+images render in parallel, about 30-90 s each; Codex backend: one `codex exec` per page, about 2 minutes, 4 in parallel.
+A job that needs the user (ChatGPT not logged in, exit code 3) or hits the image usage limit stops the remaining jobs.
 Outputs <raw_dir>/pNN_vK.png (K = next free version), appends to gen_log.json and points selected.json at the
 newest successful version of every page generated in this run.
 Style references are optional: pages use --ref-dark or --ref-light by their tone in index.json; the note in front of
@@ -16,7 +19,7 @@ as their first reference, an already generated slide of the deck with the same s
 sizes, not its content). Skeletons without such a slide yet are generated first, one slide each, then the rest.
 A layout guide (index.json "guide", from deck prompts --corner-guide) is attached ahead of the references.
 """
-import os, sys, json, time, argparse, subprocess, datetime
+import os, re, sys, json, time, argparse, subprocess, datetime
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -66,22 +69,53 @@ def next_version(raw, pid):
         k += 1
     return k
 
+STOP = {}
+LIMIT_RE = re.compile(r'限额|上限|用量|usage limit|rate limit|limit reached|try again later|稍后再试', re.I)
+
+
+def web_info(stderr):
+    """Pull the ChatGPT web run's model-picker choice, conversation id and orchestrator model out of imagegen's stderr."""
+    info = {}
+    for line in (stderr or '').splitlines():
+        m = re.search(r'模型选择器：([^，]+)', line)
+        if m:
+            info['web_model'] = m.group(1).strip()
+        if '警告：' in line:
+            info['web_warning'] = line.split('警告：', 1)[1].strip()
+        m = re.search(r'对话 ([0-9a-f-]{20,})，调度模型 (\S+)', line)
+        if m:
+            info['web_conversation'], info['web_orchestrator'] = m.group(1), m.group(2)
+    return info
+
 def run_one(job):
     pid, prompt_file, out, refs, timeout, retries, note = job
     prompt = open(prompt_file, encoding='utf-8').read()
     prompt = note + prompt
+    err = ['skipped: ' + STOP.get('msg', '')] if STOP else []
     for attempt in range(1, retries + 2):
+        if STOP:
+            break
         cmd = [sys.executable, IMAGEGEN, '-', '-o', out, '--size', '16:9', '--timeout', str(timeout), '--overwrite']
         for r in refs:
             cmd += ['--ref', r]
         t0 = time.time()
         p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding='utf-8', errors='replace',
-                           env=dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8'))
+                           env=dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8', CHATGPT_WEB_KEEP_OPEN='1'))
         ok = p.returncode == 0 and os.path.exists(out) and os.path.getsize(out) > 50000
         print('%s attempt %d rc=%d %s %.0fs' % (os.path.basename(out), attempt, p.returncode, 'OK' if ok else 'FAIL', time.time() - t0), flush=True)
         if ok:
-            return dict(page=pid, file=os.path.basename(out), ok=True, seconds=round(time.time() - t0), ref=' | '.join(refs))
+            rec = dict(page=pid, file=os.path.basename(out), ok=True, seconds=round(time.time() - t0), ref=' | '.join(refs))
+            rec.update(web_info(p.stderr))
+            return rec
         err = (p.stderr or '').strip().splitlines()[-3:]
+        if p.returncode == 3:                        # needs the user (login): stop, do not retry
+            STOP['msg'] = ' | '.join(err)
+            print('需要用户处理，停止其余页面：%s' % STOP['msg'], flush=True)
+            break
+        if p.returncode == 2 and LIMIT_RE.search(p.stderr or ''):   # usage limit: later pages would fail the same way
+            STOP['msg'] = ' | '.join(err)
+            print('生图额度用尽，停止其余页面：%s' % STOP['msg'], flush=True)
+            break
     return dict(page=pid, file=os.path.basename(out), ok=False, error=' | '.join(err), ref=' | '.join(refs))
 
 def main():
@@ -149,8 +183,9 @@ def main():
             sel[r['page']] = r['file']
     json.dump(dict(sorted(sel.items())), open(sel_p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     bad = [r['page'] for r in res if not r['ok']]
+    subprocess.run([sys.executable, IMAGEGEN, '--close'], capture_output=True)   # web backend: close the browser space when idle
     print('done: %d ok, %d failed %s' % (len(res) - len(bad), len(bad), bad))
-    sys.exit(1 if bad else 0)
+    sys.exit(3 if STOP else (1 if bad else 0))
 
 if __name__ == '__main__':
     main()

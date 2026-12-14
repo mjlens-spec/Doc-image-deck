@@ -6,7 +6,7 @@ Usage: fix.py <project> <prompts_dir> <raw_dir> --pages p05[,p09] [--near] [--on
 For each page, textcheck.json (deck textcheck) must list the missing strings with their "boxes": where OCR found the
 wrong rendering. --near also fixes the NEAR strings: one wrong character in a long string scores NEAR, so look at the
 image first and use --near only when the character is really wrong (not an OCR slip). --only limits the fix to
-strings that contain the given text (repeatable), e.g. --near --only 月报自动生成. The page image goes to Codex image_gen as the edit target with the instruction to change only the
+strings that contain the given text (repeatable), e.g. --near --only 月报自动生成. The page image goes to imagegen.py (ChatGPT web or Codex image_gen) as the edit target with the instruction to change only the
 text in those regions; the result is scaled to the original size and ONLY the regions (plus a margin of `--margin`
 line heights, feathered) are copied back onto the original, so the rest of the slide stays pixel-identical.
 The patched image is saved as the next version pNN_vK.png and textcheck runs again: the new version stays selected
@@ -88,7 +88,8 @@ def main():
         tmp = tempfile.NamedTemporaryFile(suffix='.png', delete=False).name
         p = subprocess.run([sys.executable, IMAGEGEN, '-', '-o', tmp, '--size', '16:9', '--timeout', str(a.timeout),
                             '--overwrite', '--ref', src], input=edit_prompt(items, W, H), capture_output=True, text=True,
-                           encoding='utf-8', errors='replace', env=dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8'))
+                           encoding='utf-8', errors='replace',
+                           env=dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8', CHATGPT_WEB_KEEP_OPEN='1'))
         if p.returncode != 0 or not os.path.exists(tmp) or os.path.getsize(tmp) < 50000:
             print('%s：改图调用失败：%s' % (pid, ' | '.join((p.stderr or '').strip().splitlines()[-2:])))
             continue
@@ -118,6 +119,7 @@ def main():
             if after_n else '改动的文字已核对通过')
               + ('' if better else '；没有改善，恢复选用 %s，改用 deck gen --pages %s 重生成' % (before, pid)))
     json.dump(log, open(log_p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    subprocess.run([sys.executable, IMAGEGEN, '--close'], capture_output=True)   # web backend: close the browser space when idle
 
 
 if __name__ == '__main__':

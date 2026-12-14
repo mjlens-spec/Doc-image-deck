@@ -1,10 +1,10 @@
 # 文图方案 · Doc-image-deck
 
-![version](https://img.shields.io/badge/version-2.0.2-blue.svg) ![license](https://img.shields.io/badge/license-MIT-green.svg) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg)
+![version](https://img.shields.io/badge/version-2.1.0-blue.svg) ![license](https://img.shields.io/badge/license-MIT-green.svg) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg)
 
-从一份文档出发，做出一套「整页生图」风格的演示稿，最后交付文字和排版都能自由修改的 PowerPoint。Claude Code 与 Codex（ChatGPT）共用同一个 skill，生图用 ChatGPT 套餐里的 Codex 内置 `image_gen`，不走 API。支持 macOS 和 Windows 10 22H2 / 11。
+从一份文档出发，做出一套「整页生图」风格的演示稿，最后交付文字和排版都能自由修改的 PowerPoint。Claude Code 与 Codex（ChatGPT）共用同一个 skill，生图用 ChatGPT 套餐额度：默认在 ego lite 里驱动 ChatGPT 网页版，没有 ego lite 时用 Codex 内置 `image_gen`，不走 API。支持 macOS 和 Windows 10 22H2 / 11。
 
-*A Claude Code / Codex skill that turns a document into a whiteboard deck, three distinct design directions, a fully image-generated slide deck (ChatGPT image generation via Codex), and finally an editable PowerPoint rebuilt from those images. Runs on macOS and Windows 10 22H2 / 11.*
+*A Claude Code / Codex skill that turns a document into a whiteboard deck, three distinct design directions, a fully image-generated slide deck (ChatGPT image generation through the ChatGPT web app driven by ego lite, or through Codex), and finally an editable PowerPoint rebuilt from those images. Runs on macOS and Windows 10 22H2 / 11.*
 
 ## 流程
 
@@ -44,7 +44,7 @@
 
 只想让 Codex 自动装好：把 [docs/install-codex-quick.md](docs/install-codex-quick.md) 发给 Codex，说「按这份文档安装」。
 
-一次安装同时给 Claude Code 和 Codex 用。在 ChatGPT 里使用指的是 Codex（CLI、桌面应用或 IDE 插件，用 ChatGPT 账号登录）；ChatGPT 网页版和桌面版的对话窗口不能运行本地脚本，不能运行本 skill。skill 复制到 `~/.agents/skills/doc-image-deck/`，两个客户端各有一个链接指向它。两边都需要 Microsoft PowerPoint、Python 3.10+、git，以及用 ChatGPT 账号登录的 Codex CLI（生图走 Codex 内置 `image_gen`，在 Claude Code 里使用也一样）。
+一次安装同时给 Claude Code 和 Codex 用。在 ChatGPT 里使用指的是 Codex（CLI、桌面应用或 IDE 插件，用 ChatGPT 账号登录）；ChatGPT 网页版和桌面版的对话窗口不能运行本地脚本，不能运行本 skill。skill 复制到 `~/.agents/skills/doc-image-deck/`，两个客户端各有一个链接指向它。两边都需要 Microsoft PowerPoint、Python 3.10+、git，以及一条生图通道：ego lite（在其中登录 ChatGPT，默认），或用 ChatGPT 账号登录的 Codex CLI（生图走 Codex 内置 `image_gen`，在 Claude Code 里使用也一样）。
 
 ### Claude Code（终端、IDE 插件、Claude 桌面应用的 Code 标签页）
 
@@ -128,11 +128,11 @@ agent 会按 `SKILL.md` 的流程执行，在两个确认点停下来等你。�
 | 2.0.x 新旧提示词对比（同一大纲、同一方向，各 13 页）| 规划外图标：旧提示词 4 页（其中 1 页画了代表 Agent 的机器人），新提示词 0 页；审图判定需重生成：旧 3 页，新 2 页；两组文字核对都无缺字 |
 | 2.0.2 页面变化：同一份 15 页阅读稿、同一方向 | 版面相似度均值 1.2.1 为 0.491，逐页变化后两轮为 0.439、0.419；装饰上的变化可见，但每页都是高密度图示时整体观感仍接近，节奏页（低密度、深色）作用更大 |
 | `deck fix` 局部改字 | 人为改错的一个字被改回，字体字重与原图一致，改动区域外像素差 1.5（0–255） |
-| 生图单张耗时 | 55–220 秒（附参考图时偏长），4 路并发 |
+| 生图单张耗时 | Codex 55–220 秒（附参考图时偏长），4 路并发；ChatGPT 网页版 38–57 秒（2026-12-14，2 页） |
 
 ## 关于生图模型
 
-Codex CLI 0.155 的内置 `image_gen` 在请求里写的模型名是 `gpt-image-2`，没有选择模型的配置项。OpenAI 2026-09-08 发布 ChatGPT Images 2.5 时称其面向 ChatGPT 和 Codex 用户开放，但从客户端无法确认服务端实际用的版本，生成图片的元数据里也没有版本号。API 里可以显式指定 `gpt-image-2.5-flare` / `gpt-image-2.5-sunburst`，需要 API Key、按量计费。OpenAI 使用条款禁止用程序自动抓取 ChatGPT 网页的输出，本项目不做网页自动化。
+Codex CLI 0.155 的内置 `image_gen` 在请求里写的模型名是 `gpt-image-2`，没有选择模型的配置项。OpenAI 2026-09-08 发布 ChatGPT Images 2.5 时称其面向 ChatGPT 和 Codex 用户开放，但从客户端无法确认服务端实际用的版本，生成图片的元数据里也没有版本号。API 里可以显式指定 `gpt-image-2.5-flare` / `gpt-image-2.5-sunburst`，需要 API Key、按量计费。OpenAI 使用条款禁止用程序自动抓取 ChatGPT 网页的输出。2026-12-14 起 `imagegen.py` 增加了网页后端（ego lite 驱动 ChatGPT 网页版），为的是用上网页版当前的生图模型；本机装有 `ego-browser` 时默认使用，存在账号受限的风险，由使用者自行判断。设环境变量 `IMAGEGEN_BACKEND=codex` 可固定走 Codex。网页版同样不公开生图模型的版本，原图的 C2PA 元数据只写 `ChatGPT / gpt-image`，与 Codex 出的图相同。
 
 ## 仓库结构
 

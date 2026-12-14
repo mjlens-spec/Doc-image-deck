@@ -49,7 +49,7 @@ deck editable <工作目录> <图文版.pptx> <输出.pptx> [--outline outline.j
 deck layers|build|verify|review|proof|zoom|qasheet|report|draftdiff ...   阶段 4 分步命令
 deck pdf <deck.pptx> [out.pdf]                用 PowerPoint 导出 PDF
 deck cleanup <项目> [--dry-run] [--deep]       阶段 5：清理中间文件
-deck imagegen "<提示词>" -o out.png [--ref 图] 单张生图（Codex 内置 image_gen）'''
+deck imagegen "<提示词>" -o out.png [--ref 图] 单张生图（ChatGPT 网页版，无 ego-browser 时用 Codex 内置 image_gen）'''
 
 
 def main():

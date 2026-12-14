@@ -157,17 +157,24 @@ def step_ocr():
         (ok('OCR：RapidOCR（PP-OCRv6）') if r is not None and r.returncode == 0 else bad('OCR：RapidOCR 未安装（随 Python 环境安装）'))
 
 
-def step_codex():
+def step_imagegen():
+    """生图后端：装了 ego-browser 时走 ChatGPT 网页版（chatgpt_web.py），否则走 Codex CLI。"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import chatgpt_web
+    ego = chatgpt_web.find_ego()
+    if ego:
+        ok('生图：ChatGPT 网页版（ego lite：%s）。首次生成时若 ChatGPT 未登录，会把浏览器交给你登录' % ego)
     codex = H.codex_exe()
     if not codex:
         hint = 'winget install OpenJS.NodeJS.LTS，再 npm i -g @openai/codex' if H.IS_WIN else 'npm i -g @openai/codex 或 brew install codex'
-        bad('缺 Codex CLI（生图用）：%s，然后 codex login' % hint); return
+        (warn if ego else bad)('缺 Codex CLI（%s生图用）：%s，然后 codex login' % ('后备' if ego else '', hint)); return
     st = run([codex, 'login', 'status'], capture_output=True, text=True, encoding='utf-8', errors='replace')
     ver = run([codex, '--version'], capture_output=True, text=True, encoding='utf-8', errors='replace').stdout.strip()
+    role = '后备生图通道' if ego else '生图'
     if 'ChatGPT' in (st.stdout or '') + (st.stderr or ''):
-        ok('Codex CLI：%s，已用 ChatGPT 账号登录' % ver)
+        ok('Codex CLI：%s，已用 ChatGPT 账号登录（%s）' % (ver, role))
     else:
-        bad('Codex CLI 未用 ChatGPT 账号登录：运行 codex login')
+        (warn if ego else bad)('Codex CLI 未用 ChatGPT 账号登录（%s）：运行 codex login' % role)
 
 
 def humanizer_dirs():
@@ -237,7 +244,7 @@ if __name__ == '__main__':
     step_lama()
     step_fonts()
     step_ocr()
-    step_codex()
+    step_imagegen()
     step_humanizer()
     step_powerpoint()
     finish()
